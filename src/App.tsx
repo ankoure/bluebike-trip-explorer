@@ -7,7 +7,7 @@ import Papa from "papaparse";
 import type { PickingInfo } from "@deck.gl/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./App.css";
-import type { BluebikesTrip, Station, StationPairFlow } from "./types";
+import type { BluebikesTrip, Station, StationPairFlow, FlowDirection } from "./types";
 import {
   inFlowColors,
   outFlowColors,
@@ -81,6 +81,7 @@ function aggregateTrips(trips: BluebikesTrip[]): StationPairFlow[] {
 function filterTopFlows(
   flows: StationPairFlow[],
   selectedStation?: Station,
+  flowDirection: FlowDirection = "all",
   limit = DEFAULT_FLOW_LIMIT
 ): StationPairFlow[] {
   if (!selectedStation) {
@@ -88,12 +89,20 @@ function filterTopFlows(
     return flows.sort((a, b) => b.count - a.count).slice(0, limit);
   }
 
-  // Show flows from/to selected station
+  // Show flows from/to selected station based on direction
   return flows
-    .filter(
-      (f) =>
-        f.source.id === selectedStation.id || f.target.id === selectedStation.id
-    )
+    .filter((f) => {
+      if (flowDirection === "inbound") {
+        // Inbound: trips ending at selected station (selected is target)
+        return f.target.id === selectedStation.id;
+      } else if (flowDirection === "outbound") {
+        // Outbound: trips starting from selected station (selected is source)
+        return f.source.id === selectedStation.id;
+      } else {
+        // All: both inbound and outbound
+        return f.source.id === selectedStation.id || f.target.id === selectedStation.id;
+      }
+    })
     .sort((a, b) => b.count - a.count)
     .slice(0, limit);
 }
@@ -115,6 +124,7 @@ export default function App({
 }) {
   const [trips, setTrips] = useState<BluebikesTrip[]>([]);
   const [selectedStation, setSelectedStation] = useState<Station>();
+  const [flowDirection, setFlowDirection] = useState<FlowDirection>("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -154,8 +164,8 @@ export default function App({
   }, [trips]);
 
   const visibleFlows = useMemo(() => {
-    return filterTopFlows(flows, selectedStation, SELECTED_STATION_FLOW_LIMIT);
-  }, [flows, selectedStation]);
+    return filterTopFlows(flows, selectedStation, flowDirection, SELECTED_STATION_FLOW_LIMIT);
+  }, [flows, selectedStation, flowDirection]);
 
   // Extract unique stations for visualization
   const stations = useMemo(() => {
@@ -220,6 +230,8 @@ export default function App({
         inFlowColors={inFlowColors}
         outFlowColors={outFlowColors}
         selectedStation={selectedStation}
+        flowDirection={flowDirection}
+        onFlowDirectionChange={setFlowDirection}
       />
     </>
   );

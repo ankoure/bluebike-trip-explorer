@@ -102,3 +102,42 @@
   color: #888;
   font-style: italic;
 }
+
+/* Direction Filter */
+.direction-filter {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  padding-bottom: 12px;
+}
+
+.direction-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.direction-btn {
+  flex: 1;
+  padding: 6px 8px;
+  background: #f5f5f5;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #555;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.direction-btn:hover {
+  background: #e8e8e8;
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+.direction-btn.active {
+  background: #4CAF50;
+  color: white;
+  border-color: #45a049;
+}
+
+.direction-btn.active:hover {
+  background: #45a049;
+}

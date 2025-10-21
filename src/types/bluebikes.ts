@@ -28,3 +28,5 @@ export type StationPairFlow = {
   count: number;
   quantile: number;
 };
+
+export type FlowDirection = "all" | "inbound" | "outbound";
