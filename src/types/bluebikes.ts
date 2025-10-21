@@ -1,0 +1,30 @@
+// Bluebikes trip data
+export type BluebikesTrip = {
+  ride_id: string;
+  rideable_type: string;
+  started_at: string;
+  ended_at: string;
+  start_station_name: string;
+  start_station_id: string;
+  end_station_name: string;
+  end_station_id: string;
+  start_lat: string;
+  start_lng: string;
+  end_lat: string;
+  end_lng: string;
+  member_casual: string;
+};
+
+export type Station = {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+};
+
+export type StationPairFlow = {
+  source: Station;
+  target: Station;
+  count: number;
+  quantile: number;
+};
