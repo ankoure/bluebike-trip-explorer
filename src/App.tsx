@@ -210,12 +210,6 @@ export default function App({
     }),
   ];
 
-  if (loading) {
-    return (
-      <div style={{ padding: 20, color: "white" }}>Loading trip data...</div>
-    );
-  }
-
   return (
     <>
       <DeckGL
@@ -242,6 +236,14 @@ export default function App({
         availableMonths={AVAILABLE_MONTHS}
         onMonthChange={setSelectedMonth}
       />
+      {loading && (
+        <div className="loading-overlay">
+          <div className="loading-spinner">
+            <div className="spinner"></div>
+            <p>Loading trip data...</p>
+          </div>
+        </div>
+      )}
     </>
   );
 }
