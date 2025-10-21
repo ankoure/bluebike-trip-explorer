@@ -18,7 +18,9 @@ import {
   SELECTED_STATION_FLOW_LIMIT,
   STATION_SETTINGS,
   ARC_SETTINGS,
-  TRIP_DATA_PATH,
+  DEFAULT_MONTH,
+  AVAILABLE_MONTHS,
+  getTripDataPath,
 } from "./constants";
 import Legend from "./components/Legend";
 
@@ -125,11 +127,15 @@ export default function App({
   const [trips, setTrips] = useState<BluebikesTrip[]>([]);
   const [selectedStation, setSelectedStation] = useState<Station>();
   const [flowDirection, setFlowDirection] = useState<FlowDirection>("all");
+  const [selectedMonth, setSelectedMonth] = useState<string>(DEFAULT_MONTH);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Load and parse CSV file
-    Papa.parse(TRIP_DATA_PATH, {
+    // Load and parse CSV file for the selected month
+    setLoading(true);
+    const dataPath = getTripDataPath(selectedMonth);
+
+    Papa.parse(dataPath, {
       download: true,
       header: true,
       complete: (results) => {
@@ -156,7 +162,7 @@ export default function App({
         setLoading(false);
       },
     });
-  }, []);
+  }, [selectedMonth]);
 
   const flows = useMemo(() => {
     if (!trips.length) return [];
@@ -232,6 +238,9 @@ export default function App({
         selectedStation={selectedStation}
         flowDirection={flowDirection}
         onFlowDirectionChange={setFlowDirection}
+        selectedMonth={selectedMonth}
+        availableMonths={AVAILABLE_MONTHS}
+        onMonthChange={setSelectedMonth}
       />
     </>
   );

@@ -8,6 +8,9 @@ interface LegendProps {
   selectedStation?: { name: string };
   flowDirection?: FlowDirection;
   onFlowDirectionChange?: (direction: FlowDirection) => void;
+  selectedMonth?: string;
+  availableMonths?: Array<{ value: string; label: string }>;
+  onMonthChange?: (month: string) => void;
 }
 
 function colorToRgba(color: Color): string {
@@ -21,10 +24,19 @@ export default function Legend({
   selectedStation,
   flowDirection = "all",
   onFlowDirectionChange,
+  selectedMonth,
+  availableMonths = [],
+  onMonthChange,
 }: LegendProps) {
   const handleDirectionChange = (direction: FlowDirection) => {
     if (onFlowDirectionChange && typeof onFlowDirectionChange === "function") {
       onFlowDirectionChange(direction);
+    }
+  };
+
+  const handleMonthChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    if (onMonthChange && typeof onMonthChange === "function") {
+      onMonthChange(event.target.value);
     }
   };
 
@@ -36,6 +48,23 @@ export default function Legend({
           <p className="selected-station">Selected: {selectedStation.name}</p>
         )}
       </div>
+
+      {availableMonths.length > 0 && onMonthChange && (
+        <div className="legend-section month-selector">
+          <h4>Select Month</h4>
+          <select
+            className="month-select"
+            value={selectedMonth}
+            onChange={handleMonthChange}
+          >
+            {availableMonths.map((month) => (
+              <option key={month.value} value={month.value}>
+                {month.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {selectedStation && onFlowDirectionChange && (
         <div className="legend-section direction-filter">
