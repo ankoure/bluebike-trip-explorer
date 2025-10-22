@@ -20,12 +20,19 @@ export const AVAILABLE_MONTHS = [
 export const DEFAULT_MONTH = "202509";
 
 /**
+ * Base URL for CSV data files (CloudFront distribution)
+ * Override with VITE_CSV_BASE_URL environment variable
+ */
+const CSV_BASE_URL = import.meta.env.VITE_CSV_BASE_URL || '';
+
+/**
  * Generates the path to the trip data CSV file for a given month
  * @param month - Month in YYYYMM format
- * @returns Path to the CSV file
+ * @returns URL to the CSV file
  */
 export function getTripDataPath(month: string): string {
-  return `/${month}-bluebikes-tripdata.csv`;
+  const filename = `${month}-bluebikes-tripdata.csv`;
+  return CSV_BASE_URL ? `${CSV_BASE_URL}/${filename}` : `/${filename}`;
 }
 
 /**
