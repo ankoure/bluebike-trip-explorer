@@ -7,7 +7,14 @@ import Papa from "papaparse";
 import type { PickingInfo } from "@deck.gl/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./App.css";
-import type { BluebikesTrip, Station, StationPairFlow, FlowDirection, FlowBikeType, FlowMemberType } from "./types";
+import type {
+  BluebikesTrip,
+  Station,
+  StationPairFlow,
+  FlowDirection,
+  FlowBikeType,
+  FlowMemberType,
+} from "./types";
 import {
   inFlowColors,
   outFlowColors,
@@ -151,7 +158,10 @@ function filterTopFlows(
 
   if (!selectedStation) {
     // Show top percentage of flows overall
-    const limit = Math.max(1, Math.ceil((filteredFlows.length * percentage) / 100));
+    const limit = Math.max(
+      1,
+      Math.ceil((filteredFlows.length * percentage) / 100)
+    );
     return filteredFlows.sort((a, b) => b.count - a.count).slice(0, limit);
   }
 
@@ -165,21 +175,32 @@ function filterTopFlows(
       return f.source.id === selectedStation.id;
     } else {
       // All: both inbound and outbound
-      return f.source.id === selectedStation.id || f.target.id === selectedStation.id;
+      return (
+        f.source.id === selectedStation.id || f.target.id === selectedStation.id
+      );
     }
   });
 
   // Show top percentage of flows for selected station
-  const limit = Math.max(1, Math.ceil((directionFiltered.length * percentage) / 100));
+  const limit = Math.max(
+    1,
+    Math.ceil((directionFiltered.length * percentage) / 100)
+  );
   return directionFiltered.sort((a, b) => b.count - a.count).slice(0, limit);
 }
 
 function getTooltip({ object }: PickingInfo<StationPairFlow | Station>) {
   if (!object) return null;
-  if ("count" in object) {
+  if ("count" in object && "source" in object) {
+    // StationPairFlow
     return `${object.source.name} → ${object.target.name}\n${object.count} trips`;
   }
-  return object.name;
+  // Station
+  const station = object as Station;
+  const tripCountText = station.tripCount
+    ? `\n${station.tripCount.toLocaleString()} total trips`
+    : "";
+  return `${station.name}${tripCountText}`;
 }
 
 export default function App({
@@ -194,7 +215,9 @@ export default function App({
   const [flowDirection, setFlowDirection] = useState<FlowDirection>("all");
   const [flowBikeType, setFlowBikeType] = useState<FlowBikeType>("all");
   const [flowMemberType, setFlowMemberType] = useState<FlowMemberType>("all");
-  const [flowPercentage, setFlowPercentage] = useState<number>(DEFAULT_FLOW_PERCENTAGE);
+  const [flowPercentage, setFlowPercentage] = useState<number>(
+    DEFAULT_FLOW_PERCENTAGE
+  );
   const [selectedMonth, setSelectedMonth] = useState<string>(DEFAULT_MONTH);
   const [loading, setLoading] = useState(true);
 
@@ -212,7 +235,9 @@ export default function App({
 
         // Set default station (first station with data)
         if (tripData.length > 0) {
-          const firstTrip = tripData.find(t => t.start_station_id && t.start_station_name);
+          const firstTrip = tripData.find(
+            (t) => t.start_station_id && t.start_station_name
+          );
           if (firstTrip) {
             setSelectedStation({
               id: firstTrip.start_station_id,
@@ -238,17 +263,77 @@ export default function App({
   }, [trips]);
 
   const visibleFlows = useMemo(() => {
-    return filterTopFlows(flows, selectedStation, flowDirection, flowBikeType, flowMemberType, flowPercentage);
-  }, [flows, selectedStation, flowDirection, flowBikeType, flowMemberType, flowPercentage]);
+    return filterTopFlows(
+      flows,
+      selectedStation,
+      flowDirection,
+      flowBikeType,
+      flowMemberType,
+      flowPercentage
+    );
+  }, [
+    flows,
+    selectedStation,
+    flowDirection,
+    flowBikeType,
+    flowMemberType,
+    flowPercentage,
+  ]);
 
-  // Extract unique stations for visualization
+  const quantileBreakpoints = useMemo(() => {
+    if (!visibleFlows.length) return [];
+    const counts = visibleFlows.map((f) => f.count).sort((a, b) => a - b);
+    const scale = scaleQuantile()
+      .domain(counts)
+      .range(inFlowColors.map((_, i) => i));
+
+    // Get the quantile breakpoints and add min/max for complete ranges
+    const breakpoints = [counts[0], ...scale.quantiles(), counts[counts.length - 1]];
+    return breakpoints;
+  }, [visibleFlows]);
+
+  // Extract unique stations and calculate trip counts
   const stations = useMemo(() => {
-    const stationMap: Map<string, Station> = new Map();
+    const stationMap: Map<string, Station & { tripCount: number }> = new Map();
+
     flows.forEach((flow) => {
-      stationMap.set(flow.source.id, flow.source);
-      stationMap.set(flow.target.id, flow.target);
+      // Count trips for source station (outbound)
+      const source = stationMap.get(flow.source.id);
+      if (source) {
+        source.tripCount += flow.count;
+      } else {
+        stationMap.set(flow.source.id, {
+          ...flow.source,
+          tripCount: flow.count,
+        });
+      }
+
+      // Count trips for target station (inbound)
+      const target = stationMap.get(flow.target.id);
+      if (target) {
+        target.tripCount += flow.count;
+      } else {
+        stationMap.set(flow.target.id, {
+          ...flow.target,
+          tripCount: flow.count,
+        });
+      }
     });
-    return Array.from(stationMap.values());
+
+    const stationsArray = Array.from(stationMap.values());
+
+    // Calculate quantiles for sizing
+    if (stationsArray.length > 0) {
+      const scale = scaleQuantile()
+        .domain(stationsArray.map((s) => s.tripCount))
+        .range([0, 1, 2, 3, 4]); // 5 size classes
+
+      stationsArray.forEach((s) => {
+        s.quantile = scale(s.tripCount) as number;
+      });
+    }
+
+    return stationsArray;
   }, [flows]);
 
   const layers = [
@@ -268,7 +353,13 @@ export default function App({
       data: stations,
       getPosition: (d: Station) => [d.lng, d.lat],
       getFillColor: STATION_COLORS.default,
-      getRadius: STATION_SETTINGS.defaultRadius,
+      getRadius: (d: Station) => {
+        // Scale radius based on quantile (0-4)
+        const baseRadius = STATION_SETTINGS.defaultRadius;
+        const quantile = d.quantile ?? 0;
+        // Sizes: 30, 45, 60, 75, 90 (increasing by 15 for each quantile)
+        return baseRadius + quantile * 15 - 20;
+      },
       pickable: true,
       onClick: (info: PickingInfo<Station>) => {
         if (info.object) {
@@ -309,6 +400,7 @@ export default function App({
         selectedMonth={selectedMonth}
         availableMonths={AVAILABLE_MONTHS}
         onMonthChange={setSelectedMonth}
+        quantileBreakpoints={quantileBreakpoints}
       />
       {loading && (
         <div className="loading-overlay">

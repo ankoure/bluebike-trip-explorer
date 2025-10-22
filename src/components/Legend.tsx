@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Color } from "@deck.gl/core";
 import type { FlowDirection, FlowBikeType, FlowMemberType } from "../types";
 import "./Legend.css";
@@ -17,6 +18,7 @@ interface LegendProps {
   onMonthChange?: (month: string) => void;
   flowPercentage?: number;
   onFlowPercentageChange?: (percentage: number) => void;
+  quantileBreakpoints?: number[];
 }
 
 function colorToRgba(color: Color): string {
@@ -39,7 +41,11 @@ export default function Legend({
   onMonthChange,
   flowPercentage = 10,
   onFlowPercentageChange,
+  quantileBreakpoints = [],
 }: LegendProps) {
+  const [showInboundBreakpoints, setShowInboundBreakpoints] = useState(false);
+  const [showOutboundBreakpoints, setShowOutboundBreakpoints] = useState(false);
+
   const handleDirectionChange = (direction: FlowDirection) => {
     if (onFlowDirectionChange && typeof onFlowDirectionChange === "function") {
       onFlowDirectionChange(direction);
@@ -229,6 +235,38 @@ export default function Legend({
             <span>High</span>
           </div>
         </div>
+        {quantileBreakpoints.length > 0 && (
+          <div className="quantile-breakpoints">
+            <button
+              className="breakpoints-toggle"
+              onClick={() => setShowInboundBreakpoints(!showInboundBreakpoints)}
+            >
+              <small>Trip count ranges</small>
+              <span className={`toggle-icon ${showInboundBreakpoints ? 'expanded' : 'collapsed'}`}>
+                {showInboundBreakpoints ? '▼' : '▶'}
+              </span>
+            </button>
+            {showInboundBreakpoints && (
+              <div className="breakpoint-list">
+                {quantileBreakpoints.map((breakpoint, index) => {
+                  const nextBreakpoint = quantileBreakpoints[index + 1];
+                  if (!nextBreakpoint) return null;
+                  return (
+                    <div key={index} className="breakpoint-item">
+                      <div
+                        className="breakpoint-color"
+                        style={{ background: colorToRgba(inFlowColors[index]) }}
+                      />
+                      <span className="breakpoint-range">
+                        {Math.round(breakpoint)}-{Math.round(nextBreakpoint)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="legend-section">
@@ -247,6 +285,38 @@ export default function Legend({
             <span>High</span>
           </div>
         </div>
+        {quantileBreakpoints.length > 0 && (
+          <div className="quantile-breakpoints">
+            <button
+              className="breakpoints-toggle"
+              onClick={() => setShowOutboundBreakpoints(!showOutboundBreakpoints)}
+            >
+              <small>Trip count ranges</small>
+              <span className={`toggle-icon ${showOutboundBreakpoints ? 'expanded' : 'collapsed'}`}>
+                {showOutboundBreakpoints ? '▼' : '▶'}
+              </span>
+            </button>
+            {showOutboundBreakpoints && (
+              <div className="breakpoint-list">
+                {quantileBreakpoints.map((breakpoint, index) => {
+                  const nextBreakpoint = quantileBreakpoints[index + 1];
+                  if (!nextBreakpoint) return null;
+                  return (
+                    <div key={index} className="breakpoint-item">
+                      <div
+                        className="breakpoint-color"
+                        style={{ background: colorToRgba(outFlowColors[index]) }}
+                      />
+                      <span className="breakpoint-range">
+                        {Math.round(breakpoint)}-{Math.round(nextBreakpoint)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="legend-section">
@@ -256,6 +326,9 @@ export default function Legend({
             <div className="station-dot default" />
             <span>Station</span>
           </div>
+        </div>
+        <div className="station-size-legend">
+          <small>Station size represents total trip volume (inbound + outbound)</small>
         </div>
       </div>
 

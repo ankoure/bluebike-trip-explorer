@@ -20,6 +20,8 @@ export type Station = {
   name: string;
   lat: number;
   lng: number;
+  tripCount?: number;
+  quantile?: number;
 };
 
 export type StationPairFlow = {
