@@ -3,14 +3,9 @@
  */
 
 /**
- * Number of top flows to display when no station is selected
+ * Default percentage of flows to display (0-100)
  */
-export const DEFAULT_FLOW_LIMIT = 100;
-
-/**
- * Number of flows to display when a station is selected
- */
-export const SELECTED_STATION_FLOW_LIMIT = 200000;
+export const DEFAULT_FLOW_PERCENTAGE = 10;
 
 /**
  * Station visualization settings

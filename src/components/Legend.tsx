@@ -15,6 +15,8 @@ interface LegendProps {
   selectedMonth?: string;
   availableMonths?: Array<{ value: string; label: string }>;
   onMonthChange?: (month: string) => void;
+  flowPercentage?: number;
+  onFlowPercentageChange?: (percentage: number) => void;
 }
 
 function colorToRgba(color: Color): string {
@@ -35,6 +37,8 @@ export default function Legend({
   selectedMonth,
   availableMonths = [],
   onMonthChange,
+  flowPercentage = 10,
+  onFlowPercentageChange,
 }: LegendProps) {
   const handleDirectionChange = (direction: FlowDirection) => {
     if (onFlowDirectionChange && typeof onFlowDirectionChange === "function") {
@@ -60,6 +64,12 @@ export default function Legend({
       typeof onFlowMemberTypeChange === "function"
     ) {
       onFlowMemberTypeChange(memberType);
+    }
+  };
+
+  const handlePercentageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (onFlowPercentageChange && typeof onFlowPercentageChange === "function") {
+      onFlowPercentageChange(Number(event.target.value));
     }
   };
 
@@ -180,6 +190,25 @@ export default function Legend({
             >
               Casual
             </button>
+          </div>
+        </div>
+      )}
+
+      {onFlowPercentageChange && (
+        <div className="legend-section percentage-filter">
+          <h4>Trip Frequency</h4>
+          <div className="percentage-slider">
+            <input
+              type="range"
+              min="1"
+              max="100"
+              value={flowPercentage}
+              onChange={handlePercentageChange}
+              className="slider"
+            />
+            <div className="percentage-value">
+              Showing top {flowPercentage}% of trips
+            </div>
           </div>
         </div>
       )}

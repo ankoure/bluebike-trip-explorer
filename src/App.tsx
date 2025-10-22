@@ -14,13 +14,12 @@ import {
   STATION_COLORS,
   INITIAL_VIEW_STATE,
   MAP_STYLE,
-  DEFAULT_FLOW_LIMIT,
-  SELECTED_STATION_FLOW_LIMIT,
   STATION_SETTINGS,
   ARC_SETTINGS,
   DEFAULT_MONTH,
   AVAILABLE_MONTHS,
   getTripDataPath,
+  DEFAULT_FLOW_PERCENTAGE,
 } from "./constants";
 import Legend from "./components/Legend";
 
@@ -117,7 +116,7 @@ function filterTopFlows(
   flowDirection: FlowDirection = "all",
   flowBikeType: FlowBikeType = "all",
   flowMemberType: FlowMemberType = "all",
-  limit = DEFAULT_FLOW_LIMIT
+  percentage: number = 10
 ): StationPairFlow[] {
   // Apply filters by selecting the appropriate count based on both filters
   const filteredFlows = flows
@@ -151,26 +150,28 @@ function filterTopFlows(
     .filter((flow) => flow.count > 0);
 
   if (!selectedStation) {
-    // Show top flows overall
+    // Show top percentage of flows overall
+    const limit = Math.max(1, Math.ceil((filteredFlows.length * percentage) / 100));
     return filteredFlows.sort((a, b) => b.count - a.count).slice(0, limit);
   }
 
-  // Show flows from/to selected station based on direction
-  return filteredFlows
-    .filter((f) => {
-      if (flowDirection === "inbound") {
-        // Inbound: trips ending at selected station (selected is target)
-        return f.target.id === selectedStation.id;
-      } else if (flowDirection === "outbound") {
-        // Outbound: trips starting from selected station (selected is source)
-        return f.source.id === selectedStation.id;
-      } else {
-        // All: both inbound and outbound
-        return f.source.id === selectedStation.id || f.target.id === selectedStation.id;
-      }
-    })
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
+  // Filter by direction first
+  const directionFiltered = filteredFlows.filter((f) => {
+    if (flowDirection === "inbound") {
+      // Inbound: trips ending at selected station (selected is target)
+      return f.target.id === selectedStation.id;
+    } else if (flowDirection === "outbound") {
+      // Outbound: trips starting from selected station (selected is source)
+      return f.source.id === selectedStation.id;
+    } else {
+      // All: both inbound and outbound
+      return f.source.id === selectedStation.id || f.target.id === selectedStation.id;
+    }
+  });
+
+  // Show top percentage of flows for selected station
+  const limit = Math.max(1, Math.ceil((directionFiltered.length * percentage) / 100));
+  return directionFiltered.sort((a, b) => b.count - a.count).slice(0, limit);
 }
 
 function getTooltip({ object }: PickingInfo<StationPairFlow | Station>) {
@@ -193,6 +194,7 @@ export default function App({
   const [flowDirection, setFlowDirection] = useState<FlowDirection>("all");
   const [flowBikeType, setFlowBikeType] = useState<FlowBikeType>("all");
   const [flowMemberType, setFlowMemberType] = useState<FlowMemberType>("all");
+  const [flowPercentage, setFlowPercentage] = useState<number>(DEFAULT_FLOW_PERCENTAGE);
   const [selectedMonth, setSelectedMonth] = useState<string>(DEFAULT_MONTH);
   const [loading, setLoading] = useState(true);
 
@@ -236,8 +238,8 @@ export default function App({
   }, [trips]);
 
   const visibleFlows = useMemo(() => {
-    return filterTopFlows(flows, selectedStation, flowDirection, flowBikeType, flowMemberType, SELECTED_STATION_FLOW_LIMIT);
-  }, [flows, selectedStation, flowDirection, flowBikeType, flowMemberType]);
+    return filterTopFlows(flows, selectedStation, flowDirection, flowBikeType, flowMemberType, flowPercentage);
+  }, [flows, selectedStation, flowDirection, flowBikeType, flowMemberType, flowPercentage]);
 
   // Extract unique stations for visualization
   const stations = useMemo(() => {
@@ -302,6 +304,8 @@ export default function App({
         onFlowBikeTypeChange={setFlowBikeType}
         flowMemberType={flowMemberType}
         onFlowMemberTypeChange={setFlowMemberType}
+        flowPercentage={flowPercentage}
+        onFlowPercentageChange={setFlowPercentage}
         selectedMonth={selectedMonth}
         availableMonths={AVAILABLE_MONTHS}
         onMonthChange={setSelectedMonth}
