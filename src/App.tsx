@@ -7,7 +7,7 @@ import Papa from "papaparse";
 import type { PickingInfo } from "@deck.gl/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./App.css";
-import type { BluebikesTrip, Station, StationPairFlow, FlowDirection } from "./types";
+import type { BluebikesTrip, Station, StationPairFlow, FlowDirection, FlowBikeType, FlowMemberType } from "./types";
 import {
   inFlowColors,
   outFlowColors,
@@ -43,9 +43,32 @@ function aggregateTrips(trips: BluebikesTrip[]): StationPairFlow[] {
     }
 
     const key = `${trip.start_station_id}->${trip.end_station_id}`;
+    const isElectric = trip.rideable_type === "electric_bike";
+    const isMember = trip.member_casual === "member";
 
     if (flowMap.has(key)) {
-      flowMap.get(key)!.count++;
+      const flow = flowMap.get(key)!;
+      flow.count++;
+      if (isElectric) {
+        flow.electricCount++;
+      } else {
+        flow.regularCount++;
+      }
+      if (isMember) {
+        flow.memberCount++;
+      } else {
+        flow.casualCount++;
+      }
+      // Track combination counts
+      if (isElectric && isMember) {
+        flow.electricMemberCount++;
+      } else if (isElectric && !isMember) {
+        flow.electricCasualCount++;
+      } else if (!isElectric && isMember) {
+        flow.regularMemberCount++;
+      } else {
+        flow.regularCasualCount++;
+      }
     } else {
       flowMap.set(key, {
         source: {
@@ -61,6 +84,14 @@ function aggregateTrips(trips: BluebikesTrip[]): StationPairFlow[] {
           lng: parseFloat(trip.end_lng),
         },
         count: 1,
+        electricCount: isElectric ? 1 : 0,
+        regularCount: isElectric ? 0 : 1,
+        memberCount: isMember ? 1 : 0,
+        casualCount: isMember ? 0 : 1,
+        electricMemberCount: isElectric && isMember ? 1 : 0,
+        electricCasualCount: isElectric && !isMember ? 1 : 0,
+        regularMemberCount: !isElectric && isMember ? 1 : 0,
+        regularCasualCount: !isElectric && !isMember ? 1 : 0,
         quantile: 0,
       });
     }
@@ -84,15 +115,48 @@ function filterTopFlows(
   flows: StationPairFlow[],
   selectedStation?: Station,
   flowDirection: FlowDirection = "all",
+  flowBikeType: FlowBikeType = "all",
+  flowMemberType: FlowMemberType = "all",
   limit = DEFAULT_FLOW_LIMIT
 ): StationPairFlow[] {
+  // Apply filters by selecting the appropriate count based on both filters
+  const filteredFlows = flows
+    .map((flow) => {
+      let count: number;
+
+      // Determine count based on combination of filters
+      if (flowBikeType === "all" && flowMemberType === "all") {
+        count = flow.count;
+      } else if (flowBikeType === "all" && flowMemberType === "member") {
+        count = flow.memberCount;
+      } else if (flowBikeType === "all" && flowMemberType === "casual") {
+        count = flow.casualCount;
+      } else if (flowBikeType === "electric" && flowMemberType === "all") {
+        count = flow.electricCount;
+      } else if (flowBikeType === "electric" && flowMemberType === "member") {
+        count = flow.electricMemberCount;
+      } else if (flowBikeType === "electric" && flowMemberType === "casual") {
+        count = flow.electricCasualCount;
+      } else if (flowBikeType === "regular" && flowMemberType === "all") {
+        count = flow.regularCount;
+      } else if (flowBikeType === "regular" && flowMemberType === "member") {
+        count = flow.regularMemberCount;
+      } else {
+        // flowBikeType === "regular" && flowMemberType === "casual"
+        count = flow.regularCasualCount;
+      }
+
+      return { ...flow, count };
+    })
+    .filter((flow) => flow.count > 0);
+
   if (!selectedStation) {
     // Show top flows overall
-    return flows.sort((a, b) => b.count - a.count).slice(0, limit);
+    return filteredFlows.sort((a, b) => b.count - a.count).slice(0, limit);
   }
 
   // Show flows from/to selected station based on direction
-  return flows
+  return filteredFlows
     .filter((f) => {
       if (flowDirection === "inbound") {
         // Inbound: trips ending at selected station (selected is target)
@@ -127,6 +191,8 @@ export default function App({
   const [trips, setTrips] = useState<BluebikesTrip[]>([]);
   const [selectedStation, setSelectedStation] = useState<Station>();
   const [flowDirection, setFlowDirection] = useState<FlowDirection>("all");
+  const [flowBikeType, setFlowBikeType] = useState<FlowBikeType>("all");
+  const [flowMemberType, setFlowMemberType] = useState<FlowMemberType>("all");
   const [selectedMonth, setSelectedMonth] = useState<string>(DEFAULT_MONTH);
   const [loading, setLoading] = useState(true);
 
@@ -170,8 +236,8 @@ export default function App({
   }, [trips]);
 
   const visibleFlows = useMemo(() => {
-    return filterTopFlows(flows, selectedStation, flowDirection, SELECTED_STATION_FLOW_LIMIT);
-  }, [flows, selectedStation, flowDirection]);
+    return filterTopFlows(flows, selectedStation, flowDirection, flowBikeType, flowMemberType, SELECTED_STATION_FLOW_LIMIT);
+  }, [flows, selectedStation, flowDirection, flowBikeType, flowMemberType]);
 
   // Extract unique stations for visualization
   const stations = useMemo(() => {
@@ -232,6 +298,10 @@ export default function App({
         selectedStation={selectedStation}
         flowDirection={flowDirection}
         onFlowDirectionChange={setFlowDirection}
+        flowBikeType={flowBikeType}
+        onFlowBikeTypeChange={setFlowBikeType}
+        flowMemberType={flowMemberType}
+        onFlowMemberTypeChange={setFlowMemberType}
         selectedMonth={selectedMonth}
         availableMonths={AVAILABLE_MONTHS}
         onMonthChange={setSelectedMonth}

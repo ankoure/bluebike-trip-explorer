@@ -10,7 +10,7 @@ export const DEFAULT_FLOW_LIMIT = 100;
 /**
  * Number of flows to display when a station is selected
  */
-export const SELECTED_STATION_FLOW_LIMIT = 200;
+export const SELECTED_STATION_FLOW_LIMIT = 200000;
 
 /**
  * Station visualization settings

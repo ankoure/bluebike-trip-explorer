@@ -1,5 +1,5 @@
 import type { Color } from "@deck.gl/core";
-import type { FlowDirection } from "../types";
+import type { FlowDirection, FlowBikeType, FlowMemberType } from "../types";
 import "./Legend.css";
 
 interface LegendProps {
@@ -7,7 +7,11 @@ interface LegendProps {
   outFlowColors: Color[];
   selectedStation?: { name: string };
   flowDirection?: FlowDirection;
+  flowBikeType?: FlowBikeType;
+  flowMemberType?: FlowMemberType;
   onFlowDirectionChange?: (direction: FlowDirection) => void;
+  onFlowBikeTypeChange?: (bikeType: FlowBikeType) => void;
+  onFlowMemberTypeChange?: (memberType: FlowMemberType) => void;
   selectedMonth?: string;
   availableMonths?: Array<{ value: string; label: string }>;
   onMonthChange?: (month: string) => void;
@@ -23,7 +27,11 @@ export default function Legend({
   outFlowColors,
   selectedStation,
   flowDirection = "all",
+  flowBikeType = "all",
+  flowMemberType = "all",
   onFlowDirectionChange,
+  onFlowBikeTypeChange,
+  onFlowMemberTypeChange,
   selectedMonth,
   availableMonths = [],
   onMonthChange,
@@ -37,6 +45,21 @@ export default function Legend({
   const handleMonthChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     if (onMonthChange && typeof onMonthChange === "function") {
       onMonthChange(event.target.value);
+    }
+  };
+
+  const handleBikeTypeChange = (bikeType: FlowBikeType) => {
+    if (onFlowBikeTypeChange && typeof onFlowBikeTypeChange === "function") {
+      onFlowBikeTypeChange(bikeType);
+    }
+  };
+
+  const handleMemberTypeChange = (memberType: FlowMemberType) => {
+    if (
+      onFlowMemberTypeChange &&
+      typeof onFlowMemberTypeChange === "function"
+    ) {
+      onFlowMemberTypeChange(memberType);
     }
   };
 
@@ -71,22 +94,91 @@ export default function Legend({
           <h4>Direction Filter</h4>
           <div className="direction-buttons">
             <button
-              className={`direction-btn ${flowDirection === "all" ? "active" : ""}`}
+              className={`direction-btn ${
+                flowDirection === "all" ? "active" : ""
+              }`}
               onClick={() => handleDirectionChange("all")}
             >
               All
             </button>
             <button
-              className={`direction-btn ${flowDirection === "inbound" ? "active" : ""}`}
+              className={`direction-btn ${
+                flowDirection === "inbound" ? "active" : ""
+              }`}
               onClick={() => handleDirectionChange("inbound")}
             >
               Inbound
             </button>
             <button
-              className={`direction-btn ${flowDirection === "outbound" ? "active" : ""}`}
+              className={`direction-btn ${
+                flowDirection === "outbound" ? "active" : ""
+              }`}
               onClick={() => handleDirectionChange("outbound")}
             >
               Outbound
+            </button>
+          </div>
+        </div>
+      )}
+
+      {selectedStation && onFlowBikeTypeChange && (
+        <div className="legend-section bike-type-filter">
+          <h4>Bike Type Filter</h4>
+          <div className="bike-type-buttons">
+            <button
+              className={`bike-type-btn ${
+                flowBikeType === "all" ? "active" : ""
+              }`}
+              onClick={() => handleBikeTypeChange("all")}
+            >
+              All
+            </button>
+            <button
+              className={`bike-type-btn ${
+                flowBikeType === "electric" ? "active" : ""
+              }`}
+              onClick={() => handleBikeTypeChange("electric")}
+            >
+              Electric
+            </button>
+            <button
+              className={`bike-type-btn ${
+                flowBikeType === "regular" ? "active" : ""
+              }`}
+              onClick={() => handleBikeTypeChange("regular")}
+            >
+              Regular
+            </button>
+          </div>
+        </div>
+      )}
+      {selectedStation && onFlowMemberTypeChange && (
+        <div className="legend-section bike-type-filter">
+          <h4>Member Type Filter</h4>
+          <div className="bike-type-buttons">
+            <button
+              className={`bike-type-btn ${
+                flowMemberType === "all" ? "active" : ""
+              }`}
+              onClick={() => handleMemberTypeChange("all")}
+            >
+              All
+            </button>
+            <button
+              className={`bike-type-btn ${
+                flowMemberType === "member" ? "active" : ""
+              }`}
+              onClick={() => handleMemberTypeChange("member")}
+            >
+              Member
+            </button>
+            <button
+              className={`bike-type-btn ${
+                flowMemberType === "casual" ? "active" : ""
+              }`}
+              onClick={() => handleMemberTypeChange("casual")}
+            >
+              Casual
             </button>
           </div>
         </div>
@@ -98,7 +190,9 @@ export default function Legend({
           <div
             className="gradient-bar"
             style={{
-              background: `linear-gradient(to right, ${inFlowColors.map(colorToRgba).join(", ")})`,
+              background: `linear-gradient(to right, ${inFlowColors
+                .map(colorToRgba)
+                .join(", ")})`,
             }}
           />
           <div className="gradient-labels">
@@ -114,7 +208,9 @@ export default function Legend({
           <div
             className="gradient-bar"
             style={{
-              background: `linear-gradient(to right, ${outFlowColors.map(colorToRgba).join(", ")})`,
+              background: `linear-gradient(to right, ${outFlowColors
+                .map(colorToRgba)
+                .join(", ")})`,
             }}
           />
           <div className="gradient-labels">

@@ -26,7 +26,17 @@ export type StationPairFlow = {
   source: Station;
   target: Station;
   count: number;
+  electricCount: number;
+  regularCount: number;
+  memberCount: number;
+  casualCount: number;
+  electricMemberCount: number;
+  electricCasualCount: number;
+  regularMemberCount: number;
+  regularCasualCount: number;
   quantile: number;
 };
 
 export type FlowDirection = "all" | "inbound" | "outbound";
+export type FlowBikeType = "all" | "electric" | "regular";
+export type FlowMemberType = "all" | "member" | "casual";
