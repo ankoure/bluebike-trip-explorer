@@ -19,6 +19,7 @@ interface LegendProps {
   flowPercentage?: number;
   onFlowPercentageChange?: (percentage: number) => void;
   quantileBreakpoints?: number[];
+  stationQuantileBreakpoints?: number[];
 }
 
 function colorToRgba(color: Color): string {
@@ -42,9 +43,11 @@ export default function Legend({
   flowPercentage = 10,
   onFlowPercentageChange,
   quantileBreakpoints = [],
+  stationQuantileBreakpoints = [],
 }: LegendProps) {
   const [showInboundBreakpoints, setShowInboundBreakpoints] = useState(false);
   const [showOutboundBreakpoints, setShowOutboundBreakpoints] = useState(false);
+  const [showStationBreakpoints, setShowStationBreakpoints] = useState(false);
 
   const handleDirectionChange = (direction: FlowDirection) => {
     if (onFlowDirectionChange && typeof onFlowDirectionChange === "function") {
@@ -330,6 +333,47 @@ export default function Legend({
         <div className="station-size-legend">
           <small>Station size represents total trip volume (inbound + outbound)</small>
         </div>
+        {stationQuantileBreakpoints.length > 0 && (
+          <div className="quantile-breakpoints">
+            <button
+              className="breakpoints-toggle"
+              onClick={() => setShowStationBreakpoints(!showStationBreakpoints)}
+            >
+              <small>Station size ranges</small>
+              <span className={`toggle-icon ${showStationBreakpoints ? 'expanded' : 'collapsed'}`}>
+                {showStationBreakpoints ? '▼' : '▶'}
+              </span>
+            </button>
+            {showStationBreakpoints && (
+              <div className="breakpoint-list">
+                {stationQuantileBreakpoints.map((breakpoint, index) => {
+                  const nextBreakpoint = stationQuantileBreakpoints[index + 1];
+                  if (!nextBreakpoint) return null;
+                  // Station sizes: 10, 25, 40, 55, 70 (baseRadius=30, quantile*(15) - 20)
+                  const baseRadius = 30;
+                  const size = baseRadius + index * 15 - 20;
+                  return (
+                    <div key={index} className="breakpoint-item">
+                      <div
+                        className="station-dot-size"
+                        style={{
+                          width: `${size / 3.5}px`,
+                          height: `${size / 3.5}px`,
+                          backgroundColor: 'rgba(100, 100, 100, 0.4)',
+                          borderRadius: '50%',
+                          flexShrink: 0
+                        }}
+                      />
+                      <span className="breakpoint-range">
+                        {Math.round(breakpoint).toLocaleString()}-{Math.round(nextBreakpoint).toLocaleString()} trips
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="legend-footer">

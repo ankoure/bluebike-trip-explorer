@@ -336,6 +336,18 @@ export default function App({
     return stationsArray;
   }, [flows]);
 
+  const stationQuantileBreakpoints = useMemo(() => {
+    if (!stations.length) return [];
+    const tripCounts = stations.map((s) => s.tripCount).sort((a, b) => a - b);
+    const scale = scaleQuantile()
+      .domain(tripCounts)
+      .range([0, 1, 2, 3, 4]); // 5 size classes
+
+    // Get the quantile breakpoints and add min/max for complete ranges
+    const breakpoints = [tripCounts[0], ...scale.quantiles(), tripCounts[tripCounts.length - 1]];
+    return breakpoints;
+  }, [stations]);
+
   const layers = [
     new ArcLayer<StationPairFlow>({
       id: "trip-arcs",
@@ -401,6 +413,7 @@ export default function App({
         availableMonths={AVAILABLE_MONTHS}
         onMonthChange={setSelectedMonth}
         quantileBreakpoints={quantileBreakpoints}
+        stationQuantileBreakpoints={stationQuantileBreakpoints}
       />
       {loading && (
         <div className="loading-overlay">
