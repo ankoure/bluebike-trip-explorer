@@ -1,5 +1,5 @@
-// Bluebikes trip data
-export type BluebikesTrip = {
+// Generic bikeshare trip data (works with any bikeshare system)
+export type BikeShareTrip = {
   ride_id: string;
   rideable_type: string;
   started_at: string;

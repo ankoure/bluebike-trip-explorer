@@ -4,11 +4,13 @@ import { ArcLayer, ScatterplotLayer } from "@deck.gl/layers";
 import { Map as MapGL } from "react-map-gl/maplibre";
 import { scaleQuantile } from "d3-scale";
 import Papa from "papaparse";
+import Lottie from "lottie-react";
+import bikeAnimationData from './assets/animations/Cyclinginoutdoors.json';
 import type { PickingInfo } from "@deck.gl/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./App.css";
 import type {
-  BluebikesTrip,
+  BikeShareTrip,
   Station,
   StationPairFlow,
   FlowDirection,
@@ -19,18 +21,18 @@ import {
   inFlowColors,
   outFlowColors,
   STATION_COLORS,
-  INITIAL_VIEW_STATE,
   MAP_STYLE,
   STATION_SETTINGS,
   ARC_SETTINGS,
-  DEFAULT_MONTH,
-  AVAILABLE_MONTHS,
   getTripDataPath,
   DEFAULT_FLOW_PERCENTAGE,
+  getInitialViewState,
 } from "./constants";
 import Legend from "./components/Legend";
+import { LandingPage } from "./components/LandingPage";
+import { getSystemConfig, DEFAULT_SYSTEM_ID } from "./config/systems";
 
-function aggregateTrips(trips: BluebikesTrip[]): StationPairFlow[] {
+function aggregateTrips(trips: BikeShareTrip[]): StationPairFlow[] {
   // Create a map to aggregate trip counts between station pairs
   const flowMap: Map<string, StationPairFlow> = new Map();
 
@@ -210,7 +212,7 @@ export default function App({
   strokeWidth?: number;
   mapStyle?: string;
 }) {
-  const [trips, setTrips] = useState<BluebikesTrip[]>([]);
+  const [trips, setTrips] = useState<BikeShareTrip[]>([]);
   const [selectedStation, setSelectedStation] = useState<Station>();
   const [flowDirection, setFlowDirection] = useState<FlowDirection>("all");
   const [flowBikeType, setFlowBikeType] = useState<FlowBikeType>("all");
@@ -218,19 +220,36 @@ export default function App({
   const [flowPercentage, setFlowPercentage] = useState<number>(
     DEFAULT_FLOW_PERCENTAGE
   );
-  const [selectedMonth, setSelectedMonth] = useState<string>(DEFAULT_MONTH);
-  const [loading, setLoading] = useState(true);
+  const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [currentSystem, setCurrentSystem] = useState<string>(DEFAULT_SYSTEM_ID);
+  const [showLandingPage, setShowLandingPage] = useState<boolean>(true);
+
+  // Get system config for current system
+  const systemConfig = getSystemConfig(currentSystem);
+
+  const handleSystemSelect = (systemId: string) => {
+    const newSystemConfig = getSystemConfig(systemId);
+    setCurrentSystem(systemId);
+    setSelectedMonth(newSystemConfig.defaultMonth);
+    setShowLandingPage(false);
+  };
 
   useEffect(() => {
+    // Don't load data if no month is selected (landing page)
+    if (!selectedMonth) {
+      return;
+    }
+
     // Load and parse CSV file for the selected month
     setLoading(true);
-    const dataPath = getTripDataPath(selectedMonth);
+    const dataPath = getTripDataPath(selectedMonth, currentSystem);
 
     Papa.parse(dataPath, {
       download: true,
       header: true,
       complete: (results) => {
-        const tripData = results.data as BluebikesTrip[];
+        const tripData = results.data as BikeShareTrip[];
         setTrips(tripData);
 
         // Set default station (first station with data)
@@ -255,7 +274,7 @@ export default function App({
         setLoading(false);
       },
     });
-  }, [selectedMonth]);
+  }, [selectedMonth, currentSystem]);
 
   const flows = useMemo(() => {
     if (!trips.length) return [];
@@ -288,7 +307,11 @@ export default function App({
       .range(inFlowColors.map((_, i) => i));
 
     // Get the quantile breakpoints and add min/max for complete ranges
-    const breakpoints = [counts[0], ...scale.quantiles(), counts[counts.length - 1]];
+    const breakpoints = [
+      counts[0],
+      ...scale.quantiles(),
+      counts[counts.length - 1],
+    ];
     return breakpoints;
   }, [visibleFlows]);
 
@@ -339,12 +362,14 @@ export default function App({
   const stationQuantileBreakpoints = useMemo(() => {
     if (!stations.length) return [];
     const tripCounts = stations.map((s) => s.tripCount).sort((a, b) => a - b);
-    const scale = scaleQuantile()
-      .domain(tripCounts)
-      .range([0, 1, 2, 3, 4]); // 5 size classes
+    const scale = scaleQuantile().domain(tripCounts).range([0, 1, 2, 3, 4]); // 5 size classes
 
     // Get the quantile breakpoints and add min/max for complete ranges
-    const breakpoints = [tripCounts[0], ...scale.quantiles(), tripCounts[tripCounts.length - 1]];
+    const breakpoints = [
+      tripCounts[0],
+      ...scale.quantiles(),
+      tripCounts[tripCounts.length - 1],
+    ];
     return breakpoints;
   }, [stations]);
 
@@ -381,11 +406,15 @@ export default function App({
     }),
   ];
 
+  if (showLandingPage) {
+    return <LandingPage onSystemSelect={handleSystemSelect} animationData={bikeAnimationData} />;
+  }
+
   return (
     <>
       <DeckGL
         layers={layers}
-        initialViewState={INITIAL_VIEW_STATE}
+        initialViewState={getInitialViewState(currentSystem)}
         controller={true}
         getTooltip={getTooltip}
         style={{ width: "100vw", height: "100vh" }}
@@ -410,15 +439,24 @@ export default function App({
         flowPercentage={flowPercentage}
         onFlowPercentageChange={setFlowPercentage}
         selectedMonth={selectedMonth}
-        availableMonths={AVAILABLE_MONTHS}
+        availableMonths={systemConfig.availableMonths}
         onMonthChange={setSelectedMonth}
         quantileBreakpoints={quantileBreakpoints}
         stationQuantileBreakpoints={stationQuantileBreakpoints}
+        systemConfig={systemConfig}
+        currentSystem={currentSystem}
+        onSystemChange={setCurrentSystem}
       />
       {loading && (
         <div className="loading-overlay">
-          <div className="loading-spinner">
-            <div className="spinner"></div>
+          <div className="loading-content">
+            <div className="lottie-animation">
+              <Lottie
+                animationData={bikeAnimationData}
+                loop
+                className="bike-animation"
+              />
+            </div>
             <p>Loading trip data...</p>
           </div>
         </div>

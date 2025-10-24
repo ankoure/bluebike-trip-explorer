@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Color } from "@deck.gl/core";
 import type { FlowDirection, FlowBikeType, FlowMemberType } from "../types";
+import type { SystemConfig } from "../config/systems";
 import "./Legend.css";
 
 interface LegendProps {
@@ -20,6 +21,9 @@ interface LegendProps {
   onFlowPercentageChange?: (percentage: number) => void;
   quantileBreakpoints?: number[];
   stationQuantileBreakpoints?: number[];
+  systemConfig: SystemConfig;
+  currentSystem: string;
+  onSystemChange: (systemId: string) => void;
 }
 
 function colorToRgba(color: Color): string {
@@ -44,6 +48,7 @@ export default function Legend({
   onFlowPercentageChange,
   quantileBreakpoints = [],
   stationQuantileBreakpoints = [],
+  systemConfig,
 }: LegendProps) {
   const [showInboundBreakpoints, setShowInboundBreakpoints] = useState(false);
   const [showOutboundBreakpoints, setShowOutboundBreakpoints] = useState(false);
@@ -142,7 +147,7 @@ export default function Legend({
 
       {selectedStation && onFlowBikeTypeChange && (
         <div className="legend-section bike-type-filter">
-          <h4>Bike Type Filter</h4>
+          <h4>{systemConfig.labels.bikeTypeLabel} Filter</h4>
           <div className="bike-type-buttons">
             <button
               className={`bike-type-btn ${
@@ -158,7 +163,7 @@ export default function Legend({
               }`}
               onClick={() => handleBikeTypeChange("electric")}
             >
-              Electric
+              {systemConfig.labels.electricLabel}
             </button>
             <button
               className={`bike-type-btn ${
@@ -166,14 +171,14 @@ export default function Legend({
               }`}
               onClick={() => handleBikeTypeChange("regular")}
             >
-              Regular
+              {systemConfig.labels.regularLabel}
             </button>
           </div>
         </div>
       )}
       {selectedStation && onFlowMemberTypeChange && (
         <div className="legend-section bike-type-filter">
-          <h4>Member Type Filter</h4>
+          <h4>{systemConfig.labels.userTypeLabel} Filter</h4>
           <div className="bike-type-buttons">
             <button
               className={`bike-type-btn ${
@@ -189,7 +194,7 @@ export default function Legend({
               }`}
               onClick={() => handleMemberTypeChange("member")}
             >
-              Member
+              {systemConfig.labels.memberLabel}
             </button>
             <button
               className={`bike-type-btn ${
@@ -197,7 +202,7 @@ export default function Legend({
               }`}
               onClick={() => handleMemberTypeChange("casual")}
             >
-              Casual
+              {systemConfig.labels.casualLabel}
             </button>
           </div>
         </div>

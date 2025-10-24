@@ -5,7 +5,7 @@
 /**
  * Default percentage of flows to display (0-100)
  */
-export const DEFAULT_FLOW_PERCENTAGE = 10;
+export const DEFAULT_FLOW_PERCENTAGE = 100;
 
 /**
  * Station visualization settings
