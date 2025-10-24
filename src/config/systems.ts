@@ -136,7 +136,7 @@ export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
     },
     zoom: 11,
     dataUrl: '', // To be configured
-    filePattern: '{month}_divvy_tripdata.csv',
+    filePattern: '{month}-divvy-tripdata.csv',
     availableMonths: [
       { value: '202509', label: 'September 2025' },
       { value: '202508', label: 'August 2025' },
@@ -175,7 +175,7 @@ export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
     },
     zoom: 11,
     dataUrl: '', // To be configured
-    filePattern: '{month}_baywheels_tripdata.csv',
+    filePattern: '{month}-baywheels-tripdata.csv',
     availableMonths: [
       { value: '202509', label: 'September 2025' },
       { value: '202508', label: 'August 2025' },
