@@ -33,6 +33,15 @@ import { LandingPage } from "./components/LandingPage";
 import { getSystemConfig, DEFAULT_SYSTEM_ID } from "./config/systems";
 import { useLocation } from "react-router-dom";
 
+declare global {
+  interface Window {
+    goatcounter?: {
+      count: (opts: { path: string }) => void;
+      [key: string]: any;
+    };
+  }
+}
+
 function aggregateTrips(trips: BikeShareTrip[]): StationPairFlow[] {
   // Create a map to aggregate trip counts between station pairs
   const flowMap: Map<string, StationPairFlow> = new Map();
