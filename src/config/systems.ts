@@ -92,9 +92,6 @@ export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
     filePattern: "{month}-citibike-tripdata_1.csv",
     availableMonths: [
       { value: "202509", label: "September 2025" },
-      { value: "202508", label: "August 2025" },
-      { value: "202507", label: "July 2025" },
-      { value: "202506", label: "June 2025" },
     ],
     defaultMonth: "202509",
     fields: {
