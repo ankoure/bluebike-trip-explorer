@@ -9,6 +9,15 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      window.goatcounter = { no_onload: true };
+
+      window.addEventListener("hashchange", function (e) {
+        window.goatcounter.count({
+          path: location.pathname + location.search + location.hash,
+        });
+      });
+    </script>
     <script
       data-goatcounter="https://koure.goatcounter.com/count"
       async

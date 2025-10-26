@@ -31,6 +31,7 @@ import {
 import Legend from "./components/Legend";
 import { LandingPage } from "./components/LandingPage";
 import { getSystemConfig, DEFAULT_SYSTEM_ID } from "./config/systems";
+import { useLocation } from "react-router-dom";
 
 function aggregateTrips(trips: BikeShareTrip[]): StationPairFlow[] {
   // Create a map to aggregate trip counts between station pairs
@@ -405,6 +406,18 @@ export default function App({
       },
     }),
   ];
+
+  const location = useLocation();
+
+  useEffect(() => {
+    if (window.goatcounter) {
+      // Build a hash with the current system/network
+      const hash = `#system=${currentSystem}`;
+      window.goatcounter.count({
+        path: location.pathname + location.search + hash,
+      });
+    }
+  }, [location, currentSystem]);
 
   if (showLandingPage) {
     return <LandingPage onSystemSelect={handleSystemSelect} animationData={bikeAnimationData} />;
