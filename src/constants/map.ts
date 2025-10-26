@@ -1,17 +1,28 @@
 import type { MapViewState } from "@deck.gl/core";
+import { getSystemConfig } from '../config/systems';
+
+/**
+ * Get initial view state for the map based on the current system
+ * @param systemId - Optional system ID (defaults to current system)
+ * @returns MapViewState object with coordinates and zoom level
+ */
+export function getInitialViewState(systemId?: string): MapViewState {
+  const config = getSystemConfig(systemId);
+  return {
+    longitude: config.coordinates.longitude,
+    latitude: config.coordinates.latitude,
+    zoom: config.zoom,
+    maxZoom: 16,
+    pitch: 40,
+    bearing: 0,
+  };
+}
 
 /**
  * Initial view state for the map
- * Centered on Boston, MA
+ * Uses the default system from environment or config
  */
-export const INITIAL_VIEW_STATE: MapViewState = {
-  longitude: -71.0589,
-  latitude: 42.3601,
-  zoom: 11,
-  maxZoom: 16,
-  pitch: 40,
-  bearing: 0,
-};
+export const INITIAL_VIEW_STATE: MapViewState = getInitialViewState();
 
 /**
  * MapTiler API key from environment variables

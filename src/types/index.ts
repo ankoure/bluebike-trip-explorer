@@ -3,4 +3,4 @@
  * Import from this file to access any type in the application
  */
 
-export * from "./bluebikes";
+export * from "./bikeshare";

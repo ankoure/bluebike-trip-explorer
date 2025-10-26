@@ -2,42 +2,41 @@
  * Data source configuration
  */
 
-/**
- * Available months for trip data
- * Format: YYYYMM (e.g., 202509 for September 2025)
- */
-export const AVAILABLE_MONTHS = [
-  { value: "202509", label: "September 2025" },
-  { value: "202508", label: "August 2025" },
-  { value: "202507", label: "July 2025" },
-  { value: "202506", label: "June 2025" },
-  // Add more months as data becomes available
-];
+import { getSystemConfig } from '../config/systems';
 
 /**
- * Default month to load on startup
- */
-export const DEFAULT_MONTH = "202509";
-
-/**
- * Base URL for CSV data files (CloudFront distribution)
- * Override with VITE_CSV_BASE_URL environment variable
- */
-const CSV_BASE_URL = import.meta.env.VITE_CSV_BASE_URL || '';
-
-/**
- * Generates the path to the trip data CSV file for a given month
+ * Generates the path to the trip data CSV file for a given month and system
  * @param month - Month in YYYYMM format
+ * @param systemId - Optional system ID (defaults to current system)
  * @returns URL to the CSV file
  */
-export function getTripDataPath(month: string): string {
-  const filename = `${month}-bluebikes-tripdata.csv`;
-  return CSV_BASE_URL ? `${CSV_BASE_URL}/${filename}` : `/${filename}`;
+export function getTripDataPath(month: string, systemId?: string): string {
+  const config = getSystemConfig(systemId);
+  const filename = config.filePattern.replace('{month}', month);
+  return config.dataUrl ? `${config.dataUrl}/${filename}` : `/${filename}`;
 }
 
 /**
- * Path to the Bluebikes trip data CSV file
- * This should be placed in the public directory
- * @deprecated Use getTripDataPath() instead
+ * Get available months for a specific system
+ * @param systemId - Optional system ID (defaults to current system)
+ * @returns Array of available months
  */
+export function getAvailableMonths(systemId?: string) {
+  const config = getSystemConfig(systemId);
+  return config.availableMonths;
+}
+
+/**
+ * Get default month for a specific system
+ * @param systemId - Optional system ID (defaults to current system)
+ * @returns Default month in YYYYMM format
+ */
+export function getDefaultMonth(systemId?: string): string {
+  const config = getSystemConfig(systemId);
+  return config.defaultMonth;
+}
+
+// Legacy exports for backwards compatibility
+export const AVAILABLE_MONTHS = getAvailableMonths();
+export const DEFAULT_MONTH = getDefaultMonth();
 export const TRIP_DATA_PATH = getTripDataPath(DEFAULT_MONTH);
