@@ -91,21 +91,11 @@ export default function Legend({
   return (
     <div className={`legend${isCollapsed ? ' collapsed' : ''}`}>
       <div className="legend-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>Trip Flows</h3>
+        <h3>Trip Flows</h3>
         <button
           className="legend-toggle-btn"
           aria-label={isCollapsed ? 'Expand legend' : 'Collapse legend'}
           onClick={() => setIsCollapsed((prev) => !prev)}
-          style={{
-            background: 'none',
-            border: 'none',
-            fontSize: '18px',
-            cursor: 'pointer',
-            padding: '4px',
-            marginLeft: '8px',
-            color: '#666',
-            lineHeight: 1
-          }}
         >
           {isCollapsed ? '▶' : '▼'}
         </button>
