@@ -5,15 +5,20 @@
 import { getSystemConfig } from '../config/systems';
 
 /**
- * Generates the path to the trip data CSV file for a given month and system
+ * Generates the path to the pre-aggregated flow data JSON file for a given month and system
  * @param month - Month in YYYYMM format
  * @param systemId - Optional system ID (defaults to current system)
- * @returns URL to the CSV file
+ * @returns URL to the JSON file
  */
 export function getTripDataPath(month: string, systemId?: string): string {
   const config = getSystemConfig(systemId);
   const filename = config.filePattern.replace('{month}', month);
-  return config.dataUrl ? `${config.dataUrl}/${filename}` : `/${filename}`;
+  if (!config.dataUrl) {
+    return `/${filename}`;
+  }
+  // Remove trailing slash from dataUrl if present to avoid double slashes
+  const baseUrl = config.dataUrl.endsWith('/') ? config.dataUrl.slice(0, -1) : config.dataUrl;
+  return `${baseUrl}/${filename}`;
 }
 
 /**
