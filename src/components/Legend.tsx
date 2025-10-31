@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Color } from "@deck.gl/core";
 import type { FlowDirection, FlowBikeType, FlowMemberType } from "../types";
-import type { SystemConfig } from "../config/systems";
+import type { SystemConfig } from "../types/system";
 import "./Legend.css";
 
 interface LegendProps {
