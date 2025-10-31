@@ -5,41 +5,7 @@
  * Each system has its own data source, geographic settings, and field mappings.
  */
 
-export interface SystemConfig {
-  id: string;
-  name: string;
-  city: string;
-  coordinates: {
-    latitude: number;
-    longitude: number;
-  };
-  zoom: number;
-  dataUrl: string;
-  filePattern: string;
-  availableMonths: Array<{ value: string; label: string }>;
-  defaultMonth: string;
-  fields: {
-    // Maps canonical bike types to system-specific values in CSV
-    bikeType: {
-      electric: string;
-      regular: string;
-    };
-    // Maps canonical user types to system-specific values in CSV
-    userType: {
-      member: string;
-      casual: string;
-    };
-  };
-  labels: {
-    // UI display labels
-    bikeTypeLabel: string;
-    userTypeLabel: string;
-    electricLabel: string;
-    regularLabel: string;
-    memberLabel: string;
-    casualLabel: string;
-  };
-}
+import type { SystemConfig } from "../types/system";
 
 export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
   bluebikes: {
@@ -51,8 +17,8 @@ export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
       longitude: -71.0589,
     },
     zoom: 11,
-    dataUrl: "https://d2pjyygeca78fz.cloudfront.net",
-    filePattern: "{month}-bluebikes-tripdata.csv",
+    dataUrl: "",
+    filePattern: "bluebikes_{month}_flows.json",
     availableMonths: [
       { value: "202509", label: "September 2025" },
       { value: "202508", label: "August 2025" },
@@ -88,11 +54,9 @@ export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
       longitude: -74.006,
     },
     zoom: 11,
-    dataUrl: "https://d2pjyygeca78fz.cloudfront.net", // To be configured
-    filePattern: "{month}-citibike-tripdata_1.csv",
-    availableMonths: [
-      { value: "202509", label: "September 2025" },
-    ],
+    dataUrl: "", // To be configured
+    filePattern: "citibikes_{month}_flows.json",
+    availableMonths: [{ value: "202509", label: "September 2025" }],
     defaultMonth: "202509",
     fields: {
       bikeType: {
@@ -123,7 +87,7 @@ export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
     },
     zoom: 11,
     dataUrl: "", // To be configured
-    filePattern: "{month}-divvy-tripdata.csv",
+    filePattern: "divvy_{month}_flows.json",
     availableMonths: [
       { value: "202509", label: "September 2025" },
       { value: "202508", label: "August 2025" },
@@ -160,7 +124,7 @@ export const BIKESHARE_SYSTEMS: Record<string, SystemConfig> = {
     },
     zoom: 11,
     dataUrl: "", // To be configured
-    filePattern: "{month}-baywheels-tripdata.csv",
+    filePattern: "baywheels_{month}_flows.json",
     availableMonths: [
       { value: "202509", label: "September 2025" },
       { value: "202508", label: "August 2025" },

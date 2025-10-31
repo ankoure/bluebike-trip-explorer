@@ -3,14 +3,12 @@ import { DeckGL } from "@deck.gl/react";
 import { ArcLayer, ScatterplotLayer } from "@deck.gl/layers";
 import { Map as MapGL } from "react-map-gl/maplibre";
 import { scaleQuantile } from "d3-scale";
-import Papa from "papaparse";
 import Lottie from "lottie-react";
 import bikeAnimationData from './assets/animations/Cyclinginoutdoors.json';
 import type { PickingInfo } from "@deck.gl/core";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./App.css";
 import type {
-  BikeShareTrip,
   Station,
   StationPairFlow,
   FlowDirection,
@@ -32,92 +30,7 @@ import Legend from "./components/Legend";
 import { LandingPage } from "./components/LandingPage";
 import { getSystemConfig, DEFAULT_SYSTEM_ID } from "./config/systems";
 
-function aggregateTrips(trips: BikeShareTrip[]): StationPairFlow[] {
-  // Create a map to aggregate trip counts between station pairs
-  const flowMap: Map<string, StationPairFlow> = new Map();
-
-  trips.forEach((trip) => {
-    // Skip trips with missing data
-    if (
-      !trip.start_station_id ||
-      !trip.end_station_id ||
-      !trip.start_lat ||
-      !trip.start_lng ||
-      !trip.end_lat ||
-      !trip.end_lng ||
-      trip.start_station_id === trip.end_station_id
-    ) {
-      return;
-    }
-
-    const key = `${trip.start_station_id}->${trip.end_station_id}`;
-    const isElectric = trip.rideable_type === "electric_bike";
-    const isMember = trip.member_casual === "member";
-
-    if (flowMap.has(key)) {
-      const flow = flowMap.get(key)!;
-      flow.count++;
-      if (isElectric) {
-        flow.electricCount++;
-      } else {
-        flow.regularCount++;
-      }
-      if (isMember) {
-        flow.memberCount++;
-      } else {
-        flow.casualCount++;
-      }
-      // Track combination counts
-      if (isElectric && isMember) {
-        flow.electricMemberCount++;
-      } else if (isElectric && !isMember) {
-        flow.electricCasualCount++;
-      } else if (!isElectric && isMember) {
-        flow.regularMemberCount++;
-      } else {
-        flow.regularCasualCount++;
-      }
-    } else {
-      flowMap.set(key, {
-        source: {
-          id: trip.start_station_id,
-          name: trip.start_station_name,
-          lat: parseFloat(trip.start_lat),
-          lng: parseFloat(trip.start_lng),
-        },
-        target: {
-          id: trip.end_station_id,
-          name: trip.end_station_name,
-          lat: parseFloat(trip.end_lat),
-          lng: parseFloat(trip.end_lng),
-        },
-        count: 1,
-        electricCount: isElectric ? 1 : 0,
-        regularCount: isElectric ? 0 : 1,
-        memberCount: isMember ? 1 : 0,
-        casualCount: isMember ? 0 : 1,
-        electricMemberCount: isElectric && isMember ? 1 : 0,
-        electricCasualCount: isElectric && !isMember ? 1 : 0,
-        regularMemberCount: !isElectric && isMember ? 1 : 0,
-        regularCasualCount: !isElectric && !isMember ? 1 : 0,
-        quantile: 0,
-      });
-    }
-  });
-
-  const arcs = Array.from(flowMap.values());
-
-  // Calculate quantiles for color scaling
-  const scale = scaleQuantile()
-    .domain(arcs.map((a) => a.count))
-    .range(inFlowColors.map((_, i) => i));
-
-  arcs.forEach((a) => {
-    a.quantile = scale(a.count) as number;
-  });
-
-  return arcs;
-}
+// Pre-aggregated data is loaded from JSON files, no need for aggregation
 
 function filterTopFlows(
   flows: StationPairFlow[],
@@ -127,6 +40,17 @@ function filterTopFlows(
   flowMemberType: FlowMemberType = "all",
   percentage: number = 10
 ): StationPairFlow[] {
+  // Return empty array if flows is not yet loaded
+  if (!flows || !Array.isArray(flows) || flows.length === 0) {
+    console.log('filterTopFlows: flows is empty or invalid', typeof flows, Array.isArray(flows));
+    return [];
+  }
+
+  // Debug: Check first flow structure
+  if (flows.length > 0) {
+    console.log('First flow sample:', JSON.stringify(flows[0], null, 2));
+  }
+
   // Apply filters by selecting the appropriate count based on both filters
   const filteredFlows = flows
     .map((flow) => {
@@ -212,7 +136,7 @@ export default function App({
   strokeWidth?: number;
   mapStyle?: string;
 }) {
-  const [trips, setTrips] = useState<BikeShareTrip[]>([]);
+  const [flows, setFlows] = useState<StationPairFlow[]>([]);
   const [selectedStation, setSelectedStation] = useState<Station>();
   const [flowDirection, setFlowDirection] = useState<FlowDirection>("all");
   const [flowBikeType, setFlowBikeType] = useState<FlowBikeType>("all");
@@ -241,48 +165,70 @@ export default function App({
       return;
     }
 
-    // Load and parse CSV file for the selected month
+    // Load pre-aggregated JSON file for the selected month
     setLoading(true);
     const dataPath = getTripDataPath(selectedMonth, currentSystem);
 
-    Papa.parse(dataPath, {
-      download: true,
-      header: true,
-      complete: (results) => {
-        const tripData = results.data as BikeShareTrip[];
-        setTrips(tripData);
+    fetch(dataPath)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((data: any) => {
+        // Handle both abbreviated and full format
+        let rawFlows = Array.isArray(data) ? data : (data.flows || []);
+        const stations = data.stations || {};
+
+        // Transform abbreviated format to full format
+        const flowsData: StationPairFlow[] = rawFlows.map((flow: any) => {
+          // If already in full format, return as-is
+          if (flow.source && flow.target) {
+            return flow;
+          }
+
+          // Transform abbreviated format
+          const sourceStation = stations[flow.s] || { id: flow.s, name: flow.s, lat: 0, lng: 0 };
+          const targetStation = stations[flow.t] || { id: flow.t, name: flow.t, lat: 0, lng: 0 };
+
+          return {
+            source: sourceStation,
+            target: targetStation,
+            count: flow.c || 0,
+            electricCount: flow.e || 0,
+            regularCount: flow.r || 0,
+            memberCount: flow.m || 0,
+            casualCount: flow.ca || 0,
+            electricMemberCount: flow.em || 0,
+            electricCasualCount: flow.ec || 0,
+            regularMemberCount: flow.rm || 0,
+            regularCasualCount: flow.rc || 0,
+            quantile: flow.q || 0,
+          };
+        });
+
+        console.log('Loaded flows data:', flowsData.length, 'flows');
+        setFlows(flowsData);
 
         // Set default station (first station with data)
-        if (tripData.length > 0) {
-          const firstTrip = tripData.find(
-            (t) => t.start_station_id && t.start_station_name
-          );
-          if (firstTrip) {
-            setSelectedStation({
-              id: firstTrip.start_station_id,
-              name: firstTrip.start_station_name,
-              lat: parseFloat(firstTrip.start_lat),
-              lng: parseFloat(firstTrip.start_lng),
-            });
+        if (flowsData.length > 0) {
+          const firstFlow = flowsData[0];
+          if (firstFlow.source) {
+            setSelectedStation(firstFlow.source);
           }
         }
 
         setLoading(false);
-      },
-      error: (error) => {
-        console.error("Error loading CSV:", error);
+      })
+      .catch((error) => {
+        console.error("Error loading flow data:", error);
         setLoading(false);
-      },
-    });
+      });
   }, [selectedMonth, currentSystem]);
 
-  const flows = useMemo(() => {
-    if (!trips.length) return [];
-    return aggregateTrips(trips);
-  }, [trips]);
-
   const visibleFlows = useMemo(() => {
-    return filterTopFlows(
+    const filtered = filterTopFlows(
       flows,
       selectedStation,
       flowDirection,
@@ -290,6 +236,20 @@ export default function App({
       flowMemberType,
       flowPercentage
     );
+
+    // Recalculate quantiles based on visible flows
+    if (filtered.length > 0) {
+      const scale = scaleQuantile()
+        .domain(filtered.map((f) => f.count))
+        .range(inFlowColors.map((_, i) => i));
+
+      filtered.forEach((f) => {
+        f.quantile = scale(f.count) as number;
+      });
+    }
+
+    console.log('visibleFlows:', filtered.length, 'out of', flows.length, 'total flows');
+    return filtered;
   }, [
     flows,
     selectedStation,
@@ -320,6 +280,11 @@ export default function App({
     const stationMap: Map<string, Station & { tripCount: number }> = new Map();
 
     flows.forEach((flow) => {
+      // Skip flows with missing station data
+      if (!flow.source || !flow.target) {
+        return;
+      }
+
       // Count trips for source station (outbound)
       const source = stationMap.get(flow.source.id);
       if (source) {
