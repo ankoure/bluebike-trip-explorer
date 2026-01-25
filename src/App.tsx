@@ -29,6 +29,13 @@ import {
 import Legend from "./components/Legend";
 import { LandingPage } from "./components/LandingPage";
 import { getSystemConfig, DEFAULT_SYSTEM_ID } from "./config/systems";
+import {
+  fetchManifest,
+  getMonthsFromManifest,
+  getDefaultMonthFromManifest,
+  type ManifestData,
+  type MonthOption,
+} from "./services/manifest";
 
 // Pre-aggregated data is loaded from JSON files, no need for aggregation
 
@@ -148,14 +155,47 @@ export default function App({
   const [loading, setLoading] = useState(false);
   const [currentSystem, setCurrentSystem] = useState<string>(DEFAULT_SYSTEM_ID);
   const [showLandingPage, setShowLandingPage] = useState<boolean>(true);
+  const [manifest, setManifest] = useState<ManifestData | null>(null);
+  const [availableMonths, setAvailableMonths] = useState<MonthOption[]>([]);
 
   // Get system config for current system
   const systemConfig = getSystemConfig(currentSystem);
 
+  // Fetch manifest on mount
+  useEffect(() => {
+    const fallbackMonths = getSystemConfig(currentSystem).availableMonths;
+    fetchManifest()
+      .then((data) => {
+        setManifest(data);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch manifest, using fallback months:", error);
+        // Fallback to hardcoded months from config
+        setAvailableMonths(fallbackMonths);
+      });
+  }, [currentSystem]);
+
+  // Update available months when manifest or system changes
+  useEffect(() => {
+    if (manifest) {
+      const months = getMonthsFromManifest(manifest, currentSystem);
+      if (months.length > 0) {
+        setAvailableMonths(months);
+      } else {
+        // Fallback to hardcoded months if manifest has no data for this system
+        setAvailableMonths(getSystemConfig(currentSystem).availableMonths);
+      }
+    }
+  }, [manifest, currentSystem]);
+
   const handleSystemSelect = (systemId: string) => {
     const newSystemConfig = getSystemConfig(systemId);
     setCurrentSystem(systemId);
-    setSelectedMonth(newSystemConfig.defaultMonth);
+    // Use manifest default if available, otherwise fall back to config
+    const defaultMonth = manifest
+      ? getDefaultMonthFromManifest(manifest, systemId) ?? newSystemConfig.defaultMonth
+      : newSystemConfig.defaultMonth;
+    setSelectedMonth(defaultMonth);
     setShowLandingPage(false);
   };
 
@@ -404,7 +444,7 @@ export default function App({
         flowPercentage={flowPercentage}
         onFlowPercentageChange={setFlowPercentage}
         selectedMonth={selectedMonth}
-        availableMonths={systemConfig.availableMonths}
+        availableMonths={availableMonths}
         onMonthChange={setSelectedMonth}
         quantileBreakpoints={quantileBreakpoints}
         stationQuantileBreakpoints={stationQuantileBreakpoints}

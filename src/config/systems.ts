@@ -3,6 +3,10 @@
  *
  * This file contains all the system-specific settings for different bikeshare systems.
  * Each system has its own data source, geographic settings, and field mappings.
+ *
+ * NOTE: The `availableMonths` field is now a fallback. The app will first try to fetch
+ * available months from the manifest.json file in the data bucket. If the manifest
+ * cannot be fetched or doesn't contain data for a system, these hardcoded values are used.
  */
 
 import type { SystemConfig } from "../types/system";
