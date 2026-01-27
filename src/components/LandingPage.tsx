@@ -1,4 +1,5 @@
 import React from 'react';
+import { track } from '@vercel/analytics';
 import { getAvailableSystems } from '../config/systems';
 import './LandingPage.css';
 
@@ -28,7 +29,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 key={system.id}
                 className="system-card"
-                onClick={() => onSystemSelect(system.id)}
+                onClick={() => {
+                  track('agency_selected', { agency: system.id, city: system.city });
+                  onSystemSelect(system.id);
+                }}
               >
                 <div className="system-name">{system.name}</div>
                 <div className="system-city">{system.city}</div>
