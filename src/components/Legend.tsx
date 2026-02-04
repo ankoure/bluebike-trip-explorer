@@ -4,33 +4,89 @@ import type { FlowDirection, FlowBikeType, FlowMemberType } from "../types";
 import type { SystemConfig } from "../types/system";
 import "./Legend.css";
 
+/**
+ * Props for the Legend component.
+ */
 interface LegendProps {
+  /** Color array for inbound flow gradient (origin stations) */
   inFlowColors: Color[];
+  /** Color array for outbound flow gradient (destination stations) */
   outFlowColors: Color[];
+  /** Currently selected station, if any */
   selectedStation?: { name: string };
+  /** Current flow direction filter */
   flowDirection?: FlowDirection;
+  /** Current bike type filter */
   flowBikeType?: FlowBikeType;
+  /** Current member/user type filter */
   flowMemberType?: FlowMemberType;
+  /** Callback when flow direction filter changes */
   onFlowDirectionChange?: (direction: FlowDirection) => void;
+  /** Callback when bike type filter changes */
   onFlowBikeTypeChange?: (bikeType: FlowBikeType) => void;
+  /** Callback when member type filter changes */
   onFlowMemberTypeChange?: (memberType: FlowMemberType) => void;
+  /** Currently selected month in YYYYMM format */
   selectedMonth?: string;
+  /** List of available months for the dropdown */
   availableMonths?: Array<{ value: string; label: string }>;
+  /** Callback when selected month changes */
   onMonthChange?: (month: string) => void;
+  /** Current percentage of top flows to display (1-100) */
   flowPercentage?: number;
+  /** Callback when flow percentage slider changes */
   onFlowPercentageChange?: (percentage: number) => void;
+  /** Quantile breakpoints for arc color scale legend */
   quantileBreakpoints?: number[];
+  /** Quantile breakpoints for station size scale legend */
   stationQuantileBreakpoints?: number[];
+  /** Configuration for the current bikeshare system */
   systemConfig: SystemConfig;
+  /** Current bikeshare system ID */
   currentSystem: string;
+  /** Callback when system changes (currently unused in component) */
   onSystemChange: (systemId: string) => void;
 }
 
+/**
+ * Converts a Deck.gl Color array to a CSS rgba string.
+ * @param color - RGBA color array [r, g, b, a?] with values 0-255
+ * @returns CSS rgba string (e.g., "rgba(255, 0, 0, 1)")
+ */
 function colorToRgba(color: Color): string {
   const [r, g, b, a = 255] = color;
   return `rgba(${r}, ${g}, ${b}, ${a / 255})`;
 }
 
+/**
+ * Legend component providing filter controls and color scale visualization.
+ *
+ * Displays in a collapsible panel on the map view with:
+ * - Month selector dropdown
+ * - Direction filter (all/inbound/outbound) - shown when station selected
+ * - Bike type filter (all/electric/regular) - shown when station selected
+ * - User type filter (all/member/casual) - shown when station selected
+ * - Trip frequency slider (top N% of flows)
+ * - Color gradient legends for inbound/outbound flows
+ * - Station size legend
+ *
+ * Filter controls are conditionally rendered based on whether a station
+ * is selected and whether the corresponding callback props are provided.
+ *
+ * @example
+ * ```tsx
+ * <Legend
+ *   inFlowColors={inFlowColors}
+ *   outFlowColors={outFlowColors}
+ *   selectedStation={selectedStation}
+ *   flowDirection={flowDirection}
+ *   onFlowDirectionChange={setFlowDirection}
+ *   systemConfig={systemConfig}
+ *   currentSystem="bluebikes"
+ *   onSystemChange={setCurrentSystem}
+ * />
+ * ```
+ */
 export default function Legend({
   inFlowColors,
   outFlowColors,
