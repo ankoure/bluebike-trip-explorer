@@ -3,11 +3,36 @@ import { track } from '@vercel/analytics';
 import { getAvailableSystems } from '../config/systems';
 import './LandingPage.css';
 
+/**
+ * Props for the LandingPage component.
+ */
 interface LandingPageProps {
+  /**
+   * Callback fired when the user selects a bikeshare system.
+   * @param systemId - The unique identifier of the selected system (e.g., "bluebikes")
+   */
   onSystemSelect: (systemId: string) => void;
+  /**
+   * Optional Lottie animation data for the loading animation.
+   * Currently unused but available for future enhancements.
+   */
   animationData?: unknown;
 }
 
+/**
+ * Landing page component that displays available bikeshare systems for selection.
+ *
+ * This is the initial view users see when loading the application. It presents
+ * a grid of city cards, each representing a supported bikeshare system. Clicking
+ * a card triggers navigation to the map visualization for that system.
+ *
+ * @example
+ * ```tsx
+ * <LandingPage
+ *   onSystemSelect={(systemId) => setCurrentSystem(systemId)}
+ * />
+ * ```
+ */
 export const LandingPage: React.FC<LandingPageProps> = ({
   onSystemSelect,
 }) => {

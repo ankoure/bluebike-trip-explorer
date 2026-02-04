@@ -1,75 +1,160 @@
-# React + TypeScript + Vite
+# Bikeshare Trip Explorer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive visualization tool for exploring bikeshare trip patterns across major US cities. Visualize station-to-station flows, filter by bike type and membership status, and discover usage trends.
 
-Currently, two official plugins are available:
+<!-- TODO: Add hero screenshot or GIF showing the map visualization -->
+![Bikeshare Trip Explorer Screenshot](docs/images/screenshot.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- **Interactive Flow Visualization** - Arc layers show trip flows between stations with directional coloring
+- **Station Analysis** - Click any station to see inbound and outbound trip patterns
+- **Smart Filtering** - Filter by bike type (electric/regular), user type (member/casual), and flow direction
+- **Trip Frequency Control** - Adjust visibility threshold to focus on high-traffic routes
+- **Multi-City Support** - Explore data from multiple bikeshare systems
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+<!-- TODO: Add GIF showing filtering/interaction -->
 
-Note: This will impact Vite dev & build performances.
+## Supported Cities
 
-## Expanding the ESLint configuration
+| System     | City                       | Status |
+| ---------- | -------------------------- | ------ |
+| Bluebikes  | Boston, MA                 | Active |
+| Citi Bike  | New York, NY               | Active |
+| Divvy      | Chicago, IL                | Active |
+| Bay Wheels | San Francisco Bay Area, CA | Active |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Getting Started
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Prerequisites
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- Node.js 18+
+- npm or yarn
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/transitmatters/bluebike-trip-explorer.git
+   cd bluebike-trip-explorer
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env` file with required environment variables:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+4. Configure your environment variables (see [Configuration](#configuration))
+
+5. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+6. Open [http://localhost:5173](http://localhost:5173) in your browser
+
+### Configuration
+
+Create a `.env` file in the project root with the following variables:
+
+| Variable               | Required | Description                                                                                     |
+| ---------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `VITE_MAPTILER_KEY`    | Yes      | MapTiler API key for map tiles. Get one at [maptiler.com](https://www.maptiler.com/)            |
+| `VITE_CSV_BASE_URL`    | Yes      | Base URL for pre-aggregated trip data JSON files                                                |
+| `VITE_BIKESHARE_SYSTEM`| No       | Default system to load (`bluebikes`, `citibike`, `divvy`, `baywheels`). Defaults to `bluebikes` |
+
+Example `.env`:
+
+```env
+VITE_MAPTILER_KEY="your_maptiler_api_key"
+VITE_CSV_BASE_URL="https://your-cdn.com/aggregated"
+VITE_BIKESHARE_SYSTEM="bluebikes"
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Available Scripts
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Command           | Description                              |
+| ----------------- | ---------------------------------------- |
+| `npm run dev`     | Start development server with hot reload |
+| `npm run build`   | Build for production                     |
+| `npm run preview` | Preview production build locally         |
+| `npm run lint`    | Run ESLint                               |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Tech Stack
+
+- **React 19** - UI framework
+- **TypeScript** - Type safety
+- **Vite** - Build tool and dev server
+- **Deck.gl** - WebGL-powered data visualization
+- **MapLibre GL** - Open-source map rendering
+- **D3-Scale** - Data-driven scaling for quantile breakpoints
+
+## Project Structure
+
+```text
+src/
+├── components/        # React components
+│   ├── LandingPage.tsx   # City selection interface
+│   └── Legend.tsx        # Interactive filter controls
+├── config/
+│   └── systems.ts     # Bikeshare system configurations
+├── constants/         # App constants (colors, map settings, etc.)
+├── services/          # Data fetching and API services
+├── types/             # TypeScript type definitions
+└── App.tsx            # Main application component
 ```
+
+## Documentation
+
+- [Architecture](docs/architecture.md) - System design, data flow, and component overview
+- [Adding a New City](docs/adding-a-city.md) - Guide for adding new bikeshare systems
+
+## Data Format
+
+The app consumes pre-aggregated JSON files with station-to-station trip counts. Data is organized by month with the following structure:
+
+```text
+{month}_flows.json
+├── stations: Station[]           # Station metadata (id, name, lat, lng)
+└── flows: StationPairFlow[]      # Trip counts between station pairs
+```
+
+A `manifest.json` file in the data bucket specifies available months for each system.
+
+For detailed data format specifications, see [Architecture](docs/architecture.md#data-format).
+
+## Adding a New City
+
+To add support for a new bikeshare system:
+
+1. Add a new configuration entry in `src/config/systems.ts`
+2. Configure the field mappings for bike types and user types
+3. Ensure pre-aggregated data is available at the configured URL
+4. The system will automatically appear on the landing page
+
+See the full guide: [Adding a New City](docs/adding-a-city.md)
+
+## Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+<!-- TODO: Add CONTRIBUTING.md with detailed guidelines -->
+
+## License
+
+MIT License
+
+## Acknowledgments
+
+- Trip data sourced from public bikeshare system data feeds
+- Map tiles provided by [MapTiler](https://www.maptiler.com/)
+- Built with [Deck.gl](https://deck.gl/) and [MapLibre](https://maplibre.org/)
